@@ -63,6 +63,7 @@ const feastBranch = (branch: string) => {
   const [restaurant, store] = branch.split("｜");
   return FEAST_RESTAURANTS.includes(restaurant) && store ? `${restaurant}${store}` : undefined;
 };
+const FEAST_MEAL_ORDER = ["午餐", "午餐一", "午餐二", "下午茶", "晚餐", "都可"];
 export function buildFeastFile(requests: MonitorRequest[]) {
   const lines = new Map<string, string>();
   for (const r of requests) {
@@ -71,17 +72,19 @@ export function buildFeastFile(requests: MonitorRequest[]) {
     for (const o of r.options) {
       const branch = o.status === "pending" && o.branch ? feastBranch(o.branch) : undefined;
       if (!branch) continue;
-      const meal = getMealPeriod(o.timeSlot) ?? "都可";
+      // 饗AJOY 的午餐一、午餐二要分開查，照原樣寫出去；其他的寫成 午餐／下午茶／晚餐
+      const slot = (o.timeSlot ?? "").trim();
+      const meal = slot === "午餐一" || slot === "午餐二" ? slot : getMealPeriod(o.timeSlot) ?? "都可";
       // 2 位的需求寫成 2-3（饗賓 2、3 人的位子都可以給 2 位客人）
       const size = o.partySize === 2 ? "2-3" : o.partySize ? String(o.partySize) : "";
-      lines.set([name, branch, shortDate(o.bookingDate), meal, size].filter(Boolean).join(" "), `${o.bookingDate} ${MEAL_ORDER.indexOf(meal)}`);
+      lines.set([name, branch, shortDate(o.bookingDate), meal, size].filter(Boolean).join(" "), `${o.bookingDate} ${FEAST_MEAL_ORDER.indexOf(meal)}`);
     }
   }
   const body = [...lines.entries()].sort((a, b) => a[1].localeCompare(b[1])).map(([text]) => text);
   return [
     "# 饗賓客人需求：每行「客人 分店 日期 餐期 人數」",
     "# 分店：旭集台中 / 旭集信義 / 旭集微風 / 旭集天母 / 旭集中茂 / 旭集竹北 / 旭集台南 / 旭集義享 / 饗AJOY / 饗饗（全名也可以）",
-    "# 餐期：午餐 / 下午茶 / 晚餐 / 都可",
+    "# 餐期：午餐 / 下午茶 / 晚餐 / 都可（饗AJOY：午餐一 / 午餐二 / 晚餐）",
     "# 人數：可省略（旭集台中＝人數不限；其他分店會用 2 人去查）",
     "# 日期過了自動不比對；訂到的客人直接刪掉那一行",
     ...body,
