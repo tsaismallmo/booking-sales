@@ -119,6 +119,16 @@ function slotLabel(t: string | null | undefined) {
   return t === meal || !/\d/.test(t ?? "") ? t! : `${meal} ${t}`;
 }
 
+// 編輯時帶回餐期：存的值本來就是這間餐廳的選項就照原樣（饗AJOY 的午餐一／午餐二不能被轉成午餐）；
+// 舊資料是時間（17:30）就轉成餐期；轉完還不是這間餐廳的選項（例如饗AJOY 舊的「午餐」）就清空，讓人重選
+function editMealValue(branch: string | null | undefined, timeSlot: string | null | undefined) {
+  const opts = mealOptionsFor(branch);
+  const raw = (timeSlot ?? "").trim();
+  if (opts.includes(raw)) return raw;
+  const meal = getMealPeriod(raw);
+  return meal && opts.includes(meal) ? meal : "";
+}
+
 function stockLine(s: StockMatch) {
   return `${s.bookingDate} ${s.timeSlot ?? "—"} ${s.partySize ?? "—"}人${s.bookingCode ? ` 代號${s.bookingCode}` : ""}`;
 }
@@ -202,7 +212,7 @@ export function SeatRequestsPanel({ canCreate, canHandle, canCancel, myName = ""
       branchId: o.branchId ?? "",
       branch: o.branch ?? "",
       bookingDate: o.bookingDate,
-      timeSlot: getMealPeriod(o.timeSlot) ?? "",
+      timeSlot: editMealValue(o.branch, o.timeSlot),
       partySize: o.partySize ? String(o.partySize) : "",
     })));
     setShowForm(true);
