@@ -7,9 +7,18 @@ export function getMealPeriod(time: string | null | undefined): '午餐' | '下�
   if (!t) return null
   // 訂位需求的時段直接存餐期名稱
   if (t === '午餐' || t === '下午茶' || t === '晚餐') return t
+  // 饗AJOY 的午餐分兩場（午餐一、午餐二），統計、比對都算午餐
+  if (t === '午餐一' || t === '午餐二') return '午餐'
   if (t === '14:30') return '下午茶'
   if (t < '14:30') return '午餐'
   return '晚餐'
+}
+
+// 需求看板的餐期選項：大部分餐廳是 午餐／下午茶／晚餐，饗AJOY 只有 午餐一／午餐二／晚餐
+export function mealOptionsFor(branch: string | null | undefined): string[] {
+  const restaurant = (branch ?? '').split('｜')[0].trim().toUpperCase()
+  if (restaurant === '饗AJOY') return ['午餐一', '午餐二', '晚餐']
+  return ['午餐', '下午茶', '晚餐']
 }
 
 function isWeekend(d: Date) {

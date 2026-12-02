@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { BranchSelect } from "@/components/BranchSelect";
-import { getMealPeriod } from "@/lib/quote";
+import { getMealPeriod, mealOptionsFor } from "@/lib/quote";
 import { buildFeastFile, buildMonitorFile } from "@/lib/monitor-files";
 import { todayStr, ymd } from "@/lib/dates";
 
@@ -116,7 +116,7 @@ function downloadText(fileName: string, text: string) {
 function slotLabel(t: string | null | undefined) {
   const meal = getMealPeriod(t);
   if (!meal) return "時段不限";
-  return t === meal ? meal : `${meal} ${t}`;
+  return t === meal || !/\d/.test(t ?? "") ? t! : `${meal} ${t}`;
 }
 
 function stockLine(s: StockMatch) {
@@ -540,7 +540,7 @@ export function SeatRequestsPanel({ canCreate, canHandle, canCancel, myName = ""
                       <>
                       <div style={{ flex: "2 1 260px" }}>
                         <label className="erp-label">餐廳／分店 <span className="required">*</span></label>
-                        <BranchSelect branchId={row.branchId} branch={row.branch} onChange={(v) => updateRow(row.key, v)} />
+                        <BranchSelect branchId={row.branchId} branch={row.branch} onChange={(v) => updateRow(row.key, { ...v, timeSlot: mealOptionsFor(v.branch).includes(row.timeSlot) ? row.timeSlot : "" })} />
                       </div>
                       <div style={{ flex: "1 1 140px" }}>
                         <label className="erp-label">日期 <span className="required">*</span></label>
@@ -550,9 +550,7 @@ export function SeatRequestsPanel({ canCreate, canHandle, canCancel, myName = ""
                         <label className="erp-label">餐期 <span className="required">*</span></label>
                         <select className="erp-input" value={row.timeSlot} onChange={(e) => updateRow(row.key, { timeSlot: e.target.value })}>
                           <option value="" disabled>選餐期</option>
-                          <option value="午餐">午餐</option>
-                          <option value="下午茶">下午茶</option>
-                          <option value="晚餐">晚餐</option>
+                          {mealOptionsFor(row.branch).map((m) => <option key={m} value={m}>{m}</option>)}
                         </select>
                       </div>
                       <div style={{ flex: "0 1 80px" }}>
